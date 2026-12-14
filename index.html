@@ -44,6 +44,12 @@ header a,header small,header svg,#full,footer{display:none}header select{width:1
 #view{bottom:76px}#toast{bottom:125px}section p{font-size:12px}nav button{padding:8px 6px}
 }
 @media(max-height:500px){section{max-height:125px;overflow:auto}}
+#selectBar{position:absolute;left:50%;transform:translateX(-50%);bottom:94px;display:flex;align-items:center;gap:6px;background:#0b172af5;padding:7px 10px;border-radius:15px;white-space:nowrap;border:1px solid #79ead96b}
+#selectBar[hidden]{display:none}#delete{color:#ffd7d1;background:#782f44}#delete:disabled{opacity:.55}
+body.selecting #toast{bottom:158px}body.selecting canvas{cursor:cell}
+@media(max-width:940px),(max-height:620px){
+#selectBar{bottom:120px}body.selecting #toast{bottom:180px}nav button{font-size:13px;padding:8px 5px}
+}
 </style>
 <canvas aria-label="星系沙盒"></canvas>
 <header><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="14"/><ellipse cx="24" cy="24" rx="25" ry="7" transform="rotate(-36 24 24)"/><circle cx="35" cy="11" r="4" fill="currentColor"/></svg>
@@ -66,10 +72,12 @@ header a,header small,header svg,#full,footer{display:none}header select{width:1
 <section><small>FOCUS</small><select id="pick" aria-label="選取天體"></select>
 <p id="readout"></p><div class="row"><button id="focus">跟隨</button><button id="closeup">放大</button><button id="age">演化</button></div></section>
 <footer></footer>
-<nav><button id="play" class="primary">Ⅱ 暫停</button><button id="rate">1×</button><button id="mode">立體軌跡</button><button id="undo">撤回</button><button id="reset">重置</button></nav>
+<nav><button id="play" class="primary">Ⅱ 暫停</button><button id="rate">1×</button><button id="mode">立體軌跡</button><button id="box" title="框選星體（B）">框選</button><button id="undo">撤回</button><button id="reset">重置</button></nav>
+<div id="selectBar" hidden><span id="count" aria-live="polite"></span><button id="delete">刪除</button><button id="exit">完成</button></div>
 <div id="view"><button id="minus">−</button> <button id="fit">全景</button> <button id="plus">＋</button></div>
 <div id="toast" hidden></div>
 <dialog><small>FIELD GUIDE</small><h2>太陽也在移動</h2>
+<p>按「框選」或 B 暫停選取，拖曳框住星體中心，點一下可逐顆加選或取消。按住 Shift 可累加範圍。按 Delete 或「刪除」移除選取，按「完成」或 Esc 回到發射。撤回可復原整批刪除。</p>
 <p>先看俯視圖，再按「立體軌跡」。整個系統沿軌道平面的法線等速前進，斜看時，過去的位置會連成螺旋。這是示意方向，並非太陽系在銀河中的實際角度或比例。按「相對軌跡」看扣除所選天體運動後的路徑。</p>
 <p>點選天體或用右上選單跟隨、放大。右鍵、Shift 加拖曳或雙指平移，滾輪或雙指縮放。空白鍵暫停，Esc 取消。發射速度相對於選取天體，勾選自動配速後，會再加上圓軌道切向速度。虛線只預測單顆發射的短程運動。上限 160 顆。</p>
 <p>質量以地球或太陽為單位。預設距離、尺寸、時間和碰撞半徑為教學縮放，並非星曆。九星版含矮行星冥王星。平面牛頓引力，碰撞完全合併，黑洞只模擬引力與吸收。青箭頭為平面速度，金箭頭為加速度，各自縮放。</p>
@@ -164,7 +172,44 @@ function pair(a,b,d){
  let total=a.m+b.m,v=Math.sqrt(G*total/d);
  a.x=-d*b.m/total;b.x=d*a.m/total;a.vy=-v*b.m/total;b.vy=v*a.m/total
 }
+let selecting=false,chosen=new Set();
+function selectionMode(on){
+ cancel();selecting=on;chosen.clear();msg.hidden=true;
+ document.body.classList.toggle('selecting',on);
+ $('#box').classList.toggle('on',on);$('#box').setAttribute('aria-pressed',String(on));
+ $('#selectBar').hidden=!on;$('#play').textContent=on?'選取中':paused?'▶ 繼續':'Ⅱ 暫停';
+ selectionStatus()
+}
+function selectionStatus(){
+ $('#count').textContent=chosen.size?'已選 '+chosen.size+' 顆':'拖曳框選或點選';
+ $('#delete').disabled=!chosen.size
+}
+function boxAt(x,y){
+ let d=drag;d.end=[x,y];chosen=new Set(d.base);
+ if(Math.hypot(x-d.x,y-d.y)<5){
+  chosen=new Set(d.previous);
+  if(d.hit){let id=d.hit.id;if(chosen.has(id))chosen.delete(id);else chosen.add(id)}
+  else if(!d.add)chosen.clear()
+ }else for(let p of bodies){
+  let [a,b]=project(p);
+  if((a-d.x)*(a-x)<=0&&(b-d.y)*(b-y)<=0)chosen.add(p.id)
+ }
+ selectionStatus()
+}
+function removeChosen(){
+ if(!selecting||!chosen.size||drag)return;
+ snapshot();let n=chosen.size;
+ if(chosen.has(selected)){
+  if(follow)$('#focus').click();
+  selected=bodies.find(p=>!chosen.has(p.id))?.id||0
+ }
+ bodies=bodies.filter(p=>!chosen.has(p.id));chosen.clear();dirty=true;
+ selectionStatus();refresh();toast('已刪除 '+n+' 顆，可按「撤回」復原')
+}
+$('#box').onclick=()=>selectionMode(!selecting);
+$('#exit').onclick=()=>selectionMode(false);$('#delete').onclick=removeChosen;
 function reset(){
+ selectionMode(false);
  bodies=[];bursts=[];historyStack=[];uid=0;clock=z=0;drag=null;dirty=true;msg.hidden=true;
  let n=$('#preset').selectedIndex;G=1750000/S;$('#aging').checked=n===5;
  $('#drift').value=32;$('#drift').oninput();
@@ -194,7 +239,7 @@ function reset(){
 }
 function snapshot(){
  let copy=bodies.map(({path,...p})=>({...p,path:path.slice()}));
- historyStack.push({copy,selected,clock,z,uid,G});if(historyStack.length>10)historyStack.shift()
+ historyStack.push({copy,selected,clock,z,uid,G,follow,panX,panY,observerZ,zoom,mode,frameCount});if(historyStack.length>10)historyStack.shift()
 }
 function evolve(p){
  if(!p.star)return;
@@ -337,9 +382,13 @@ function fingers(){
 canvas.onpointerdown=e=>{
  if(panel.classList.contains('open')){panel.classList.remove('open');return}
  let x=e.clientX,y=e.clientY;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x,y});
- if(touches.size>1){drag=null;pinch=fingers();return}
- let pan=e.button!==0||e.shiftKey;
- let hit=bodies.find(p=>{let [a,b]=project(p);return Math.hypot(a-x,b-y)<Math.max(9,p.r*scale*zoom)});
+ if(touches.size>1){if(drag?.box){chosen=drag.previous;selectionStatus()}drag=null;pinch=fingers();return}
+ let pan=e.button!==0||(!selecting&&e.shiftKey);
+ let hit=bodies.slice().reverse().find(p=>{let [a,b]=project(p);return Math.hypot(a-x,b-y)<Math.max(9,p.r*scale*zoom)});
+ if(selecting&&!pan){
+  drag={x,y,box:true,hit,add:e.shiftKey,previous:new Set(chosen),base:e.shiftKey?new Set(chosen):new Set()};
+  boxAt(x,y);return
+ }
  drag={x,y,pan:pan||!!hit,hit:!pan&&hit,start:world(x,y),px:panX,py:panY};
  if(!drag.pan)aim(x,y)
 };
@@ -348,14 +397,16 @@ canvas.onpointermove=e=>{
  let x=e.clientX,y=e.clientY;touches.set(e.pointerId,{x,y});
  if(pinch&&touches.size>=2){let n=fingers();panX+=n.x-pinch.x;panY+=n.y-pinch.y;zoomAt(n.x,n.y,n.d/pinch.d);pinch=n;return}
  if(!drag)return;
- if(drag.pan){panX=drag.px+x-drag.x;panY=drag.py+y-drag.y}
+ if(drag.box)boxAt(x,y);
+ else if(drag.pan){panX=drag.px+x-drag.x;panY=drag.py+y-drag.y}
  else aim(x,y)
 };
 canvas.onpointerup=e=>{
  touches.delete(e.pointerId);
  if(pinch){if(touches.size<2)pinch=null;return}
  if(!drag)return;
- if(drag.pan){
+ if(drag.box)boxAt(e.clientX,e.clientY);
+ else if(drag.pan){
   if(drag.hit&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)focus(drag.hit.id)
  }else{
   aim(e.clientX,e.clientY);let list=drag.newbies;
@@ -373,20 +424,26 @@ canvas.onpointerup=e=>{
  }
  drag=null
 };
-function cancel(){drag=null;touches.clear();pinch=null}
+function cancel(){if(drag?.box){chosen=drag.previous;selectionStatus()}drag=null;touches.clear();pinch=null}
 canvas.onpointercancel=cancel;
 $('#undo').onclick=()=>{
  let s=historyStack.pop();if(!s)return toast('尚無可撤回的操作');
- bodies=s.copy;({selected,clock,z,uid,G}=s);bursts=[];dirty=true;refresh()
+ cancel();chosen.clear();selectionStatus();msg.hidden=true;
+ bodies=s.copy;({selected,clock,z,uid,G,follow,panX,panY,observerZ,zoom,mode,frameCount}=s);bursts=[];dirty=true;viewMode();refresh()
 };
 $('#preset').onchange=$('#reset').onclick=reset;
-$('#play').onclick=()=>{paused=!paused;$('#play').textContent=paused?'▶ 繼續':'Ⅱ 暫停'};
+$('#play').onclick=()=>{if(selecting){selectionMode(false);return}paused=!paused;$('#play').textContent=paused?'▶ 繼續':'Ⅱ 暫停'};
 $('#rate').onclick=()=>{rate=rate===1?3:rate===3?.25:1;$('#rate').textContent=rate+'×'};
 $('#tools').onclick=()=>panel.classList.toggle('open');
 $('#help').onclick=()=>{cancel();dialog.showModal()};$('dialog button').onclick=()=>dialog.close();
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('此瀏覽器不支援全螢幕')}};
 window.onkeydown=e=>{
- if(e.key==='Escape')cancel();
+ if(dialog.open)return;
+ if(e.key==='Escape'){selectionMode(false);return}
+ if(!e.target.matches('input,select,textarea')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  if(e.code==='KeyB')selectionMode(!selecting);
+  if(selecting&&['Delete','Backspace'].includes(e.key)){e.preventDefault();removeChosen()}
+ }
  if(e.code==='Space'&&!dialog.open&&!e.repeat&&!e.target.matches('input,select')){e.preventDefault();$('#play').click()}
 };
 reset();
@@ -504,7 +561,7 @@ function burst(e){
 }
 let last=performance.now(),acc=0,lastUI=0;
 function frame(now){
- if(!paused&&!drag&&!pinch&&!dialog.open)acc+=Math.min(.06,(now-last)/1000)*rate;
+ if(!paused&&!drag&&!pinch&&!dialog.open&&!selecting)acc+=Math.min(.06,(now-last)/1000)*rate;
  last=now;
  let start=performance.now();
  while(acc>=dt){tick();acc-=dt;if(performance.now()-start>12){acc=0;break}}
@@ -517,7 +574,18 @@ function frame(now){
  labels=[];
  for(let p of bodies)render(p,clock);
  for(let e of bursts)burst(e);
- if(drag&&!drag.pan){
+ if(selecting){
+  ctx.save();
+  for(let p of bodies)if(chosen.has(p.id)){
+   let [x,y]=project(p),r=Math.max(8,p.r*scale*zoom+8);
+   disc(ctx,x,y,r,'#ff80623d');ctx.strokeStyle='#ff997e';ctx.lineWidth=2.5;ctx.stroke()
+  }
+  if(drag?.box){
+   let [x,y]=drag.end;ctx.fillStyle='#6affdc21';ctx.strokeStyle='#82ffdf';ctx.lineWidth=1.5;
+   ctx.fillRect(drag.x,drag.y,x-drag.x,y-drag.y);ctx.setLineDash([6,4]);ctx.strokeRect(drag.x,drag.y,x-drag.x,y-drag.y)
+  }
+  ctx.restore()
+ }else if(drag&&!drag.pan){
   ctx.setLineDash([5,5]);line(drag.path,'#dcfaffcc',1.4);ctx.setLineDash([]);
   for(let p of drag.newbies)render(p,clock);
   line([[drag.x,drag.y],drag.end],'#88ffde',2.4)
