@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星軌工坊 · Orbit Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050918;color:#f3f7ff;font:15px system-ui,"Microsoft JhengHei",sans-serif;user-select:none;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
+header,aside,nav,section,footer,#toast{position:absolute}header,nav,.row,footer{display:flex;align-items:center;gap:10px}
+header{top:22px;left:3%;right:3%;pointer-events:none}header button{pointer-events:auto}
+h1{font-size:23px;letter-spacing:3px;margin:0}small,.mono{font:12px monospace;letter-spacing:2px;color:#82e8df}
+svg{width:43px;height:43px;color:#76f4dd}button,dialog,aside,nav,section{color:inherit;border:1px solid #adccff30;border-radius:19px;background:#0c162ada;backdrop-filter:blur(18px);box-shadow:0 12px 40px #0003}
+button{font:inherit;font-weight:600;cursor:pointer;padding:9px 13px;border-radius:12px;box-shadow:none;background:#192743a3;touch-action:manipulation}
+button:hover{border-color:#81e7e2}button:active{transform:scale(.96)}button.on,.primary{background:#80efda;color:#062333}
+aside{left:3%;top:48%;transform:translateY(-50%);padding:21px;width:218px}
+h2{font-size:18px;margin:6px 0}p{color:#bfcee5;line-height:1.65;margin:7px 0 14px;font-size:14px}
+.types{display:flex;gap:6px;margin:15px 0}.types button{flex:1;font-size:13px;padding:10px 0;background:#ffffff04}.types .on{color:#83f5e5;border-color:#66ebd4;background:#53ffe710}
+i{display:block;margin:3px auto 9px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#dcfff4,#31cace 38%,#123977 65%,#070f30);box-shadow:0 0 14px #63dfff36}
+.types button:first-child i{transform:scale(.52);filter:grayscale(.9)}.types button:last-child i{transform:scale(1.15);filter:hue-rotate(95deg)}
+label,.spread{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:11px 0;gap:5px}
+input{accent-color:#73e9db;margin:0}input[type=range]{width:100%}input[type=checkbox]{width:17px;height:17px}
+hr{border:0;border-top:1px solid #aecfff25;margin:17px 0}b{color:#89efdd}
+section{top:96px;right:3%;padding:16px 20px;width:275px}section p{margin:5px 0}section button{padding:3px 9px}
+progress{width:100%;height:6px;accent-color:#83efdd}
+nav{bottom:28px;left:50%;transform:translateX(-50%);padding:9px;white-space:nowrap;gap:5px}
+nav button{border-color:transparent;background:transparent}nav .on{background:#234052;color:#92f6e2}
+footer{left:3%;bottom:45px;color:#adbed9;font-size:13px}#toast{bottom:110px;left:50%;transform:translateX(-50%);background:#091429ed;padding:10px 18px;border-radius:22px;text-align:center;color:#c8fff6;width:max-content;max-width:92%}
+dialog{padding:25px;width:min(430px,94vw);background:#101b31;color:white}dialog::backdrop{background:#010412aa}
+#tools{display:none}
+@media(max-width:940px),(max-height:620px){
+header{top:12px;gap:6px}h1{font-size:18px}header button{padding:8px}svg{width:34px}
+#tools{display:block}aside{display:none;top:64px;transform:none;background:#0b172aff;z-index:2;max-height:calc(100dvh - 140px);overflow:auto}aside.open{display:block}
+section{top:66px;padding:8px 12px;width:min(94%,310px)}section h2{font-size:15px;display:inline}section p{font-size:13px;margin:2px 0}section small{font-size:10px}
+nav{bottom:12px;padding:6px;gap:1px}nav button{padding:9px 8px;font-size:14px}footer{bottom:75px}#toast{bottom:101px;font-size:13px}
+}
+@media(max-height:500px){section{top:56px;width:220px}footer{display:none}#toast{bottom:70px}}
+</style>
+<canvas aria-label="重力模擬區，按住空白處拖曳發射"></canvas>
+<header><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="14"/><ellipse cx="24" cy="24" rx="25" ry="7" transform="rotate(-36 24 24)"/><circle cx="35" cy="11" r="4" fill="currentColor"/></svg>
+<div style="margin-right:auto"><h1>星軌工坊</h1><small>ORBIT LAB</small></div>
+<button id="tools">設定</button><button id="help">玩法</button><button id="full" aria-label="全螢幕">⛶</button></header>
+<aside><small>LAUNCH</small><h2>發射天體</h2><p>拖得越長，初速越快。<br>朝想去的方向拖曳，放開發射。</p>
+<div class="types"><button><i></i>小行星</button><button class="on"><i></i>行星</button><button><i></i>巨行星</button></div>
+<div class="spread">相對質量<b id="mass">1</b></div><hr>
+<label for="gravity">恆星質量<b id="factor">1.0 ×</b></label><input id="gravity" type="range" min="5" max="20" value="10">
+<label>軌道預測<input id="predict" type="checkbox" checked></label>
+<label>飛行軌跡<input id="trail" type="checkbox" checked></label>
+<label>速度與加速度<input id="vectors" type="checkbox"></label>
+</aside>
+<section><div class="row"><small id="number" style="margin-right:auto"></small><button id="prev" aria-label="上一關">‹</button><button id="next" aria-label="下一關">›</button></div>
+<h2 id="goal"></h2><p id="hint"></p><progress value="0" max="1"></progress></section>
+<footer></footer>
+<nav><button id="play" class="primary">Ⅱ 暫停</button><button data-rate=".25">¼×</button><button data-rate="1" class="on">1×</button><button data-rate="3">3×</button>│<button id="undo">撤回</button><button id="reset">重置</button></nav>
+<div id="toast" hidden></div>
+<dialog><small>FIELD GUIDE</small><h2>試試讓行星繞一圈</h2>
+<p>從恆星右方的空白處往上拖。青色箭頭是初速度，虛線是預測。試著把速率調到圓軌道參考值附近。按 Esc 取消發射，空白鍵暫停。</p>
+<p>任務只看最新發射的天體。用左右鍵切換任務，撤回可回到上次發射前。點重置恢復初始星系。</p>
+<p>本模型固定中央恆星，其他天體彼此也有引力，接觸後合併。距離與速度採模擬單位，尺寸為示意。圓軌道與逃逸速率僅計中央恆星。開啟向量可看青色速度和金色合加速度，箭長各自縮放。</p>
+<button class="primary">開始探索</button></dialog>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),pi=Math.PI,tau=2*pi,
+ panel=$('aside'),bar=$('progress'),msg=$('#toast'),dialog=$('dialog');
+let w,h,scale,cx,cy,bg,seed=23;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function surface(x,y=x){let c=document.createElement('canvas');c.width=x;c.height=y;return c.getContext('2d')}
+function disc(c,x,y,r,color){
+ c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+}
+function halo(c,x,y,r,color){
+ let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');disc(c,x,y,r,g)
+}
+const field=Float32Array.from({length:65536},random);
+function noise(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+ u=u*u*(3-2*u);v=v*v*(3-2*v);
+ const at=(a,b)=>field[(a&255)+(b&255)*256];
+ return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1))
+}
+function clouds(x,y){
+ let f=0;for(let a=.54;a>.014;a*=.5){f+=a*noise(x,y);x=x*2.07+13;y*=2.07}return f
+}
+function globe(type){
+ let n=type===3?400:200,c=surface(n),img=c.createImageData(n,n),data=img.data;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  let x=2*i/n-1,y=2*j/n-1,z=Math.sqrt(1-x*x-y*y);if(!z)continue;
+  let u=Math.atan2(x,z),v=Math.asin(y),f=clouds(4*u,4*v),k=4*(i+j*n),rgb;
+  if(type===3){
+   let heat=clouds(12*u+f*5,12*v+f*6)*.8+f*.55+.32*(1-z)**3;
+   rgb=[255,Math.max(83,heat*318-38),Math.max(25,heat*374-178)]
+  }else{
+   let bands=clouds(u*1.2,14*v+f*2),b=bands*1.55-.17;
+   rgb=type===2?[210*b,151*b,255*b]:type===1?[58*b+Math.max(0,b-.72)*330,226*b,268*b]:[216*f,220*f,255*f];
+   let light=.09+1.04*Math.max(0,.89*x+.46*z)**.63;
+   rgb=rgb.map((a,l)=>a*light+[42,96,150][l]*(1-z)**2)
+  }
+  data.set([...rgb,255],k)
+ }
+ c.putImageData(img,0,0);return c.canvas
+}
+const globes=[0,1,2,3].map(globe);
+function resize(){
+ w=innerWidth;h=canvas.clientHeight;let d=Math.min(2,devicePixelRatio);
+ canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);
+ cx=w>940&&h>620?w*.55:w*.5;cy=h<500?h*.52:h*.54;
+ scale=Math.min(w/(w>940&&h>620?1050:680),h/830);
+ let c=surface(w,h);bg=c.canvas;seed=401;
+ c.fillStyle='#04091a';c.fillRect(0,0,w,h);
+ let mist=surface(Math.ceil(w/3),Math.ceil(h/3));
+ for(let y=0;y<h/3;y++)for(let x=0;x<w/3;x++){
+  let a=x*3/w,b=y*3/h,f=clouds(a*5,b*4),s=clouds(8*a+3*f,6*b+f);
+  let m=Math.exp(-8*Math.abs(b+a*.59-.76+(f-.5)*.7))*s*s;
+  mist.fillStyle='rgba('+(55+95*a)+',102,215,'+Math.min(.85,m*1.45+.058*f)+')';mist.fillRect(x,y,1,1)
+ }
+ c.drawImage(mist.canvas,0,0,w,h);
+ for(let i=0;i<w*h/330;i++){
+  let x=random()*w,y=random()*h,r=random()**6*1.35+.25;
+  c.globalAlpha=random()*.75+.18;
+  if(r>1.47){halo(c,x,y,8,'#7cbaff99');c.fillStyle='#bdedff88';c.fillRect(x-4,y,8,.6);c.fillRect(x,y-4,.6,8)}
+  disc(c,x,y,r,random()<.2?'#ffdfb6':'#d4ebff')
+ }
+}
+resize();window.onresize=resize;
+const colors=['#e0e7ff','#6df6ef','#c6a1ff'],masses=[.05,1,20],radii=[6,16,24],R=46,dt=1/120;
+let bodies,mu,historyStack=[],drag=null,paused=false,rate=1,kind=1,id=0,level=0,done=false,timer;
+const dist=p=>Math.hypot(p.x,p.y);
+function body(x,y,vx,vy,type,num){
+ return {x,y,vx,vy,type,id:num,m:masses[type],r:radii[type],path:[],angle:0}
+}
+function reset(){
+ drag=null;historyStack=[];mu=5000000;$('#gravity').value=10;$('#factor').textContent='1.0 ×';
+ bodies=[body(-244,38,-22,-140,1,-1),body(168,74,-66,149,2,-2)];
+ id=0;done=false;bar.value=0;msg.hidden=true;
+ // Seed trails with a backwards integration of the same system.
+ let past=structuredClone(bodies);
+ for(let j=0;j<1300;j++){advance(past,-dt);if(j%4===0)past.forEach((p,i)=>bodies[i].path.unshift([p.x,p.y]))}
+}
+function accelerate(list){
+ for(let p of list){
+  let f=-mu/Math.max(1,dist(p))**3;p.ax=f*p.x;p.ay=f*p.y;
+  for(let q of list)if(p!==q){
+   let x=q.x-p.x,y=q.y-p.y,g=500*q.m/Math.max(1,Math.hypot(x,y))**3;
+   p.ax+=g*x;p.ay+=g*y
+  }
+ }
+}
+// Kick–drift–kick Verlet. The star is held at the origin.
+function advance(list,t){
+ accelerate(list);
+ for(let p of list){
+  p.vx+=p.ax*t/2;p.vy+=p.ay*t/2;
+  let x=p.x,y=p.y;p.x+=p.vx*t;p.y+=p.vy*t;
+  p.angle+=Math.atan2(x*p.y-y*p.x,x*p.x+y*p.y)
+ }
+ for(let i=list.length-1;i>=0;i--){
+  let p=list[i];if(dist(p)<=R+p.r||dist(p)>1700){list.splice(i,1);continue}
+  for(let j=0;j<i;j++){
+   let q=list[j];if(Math.hypot(q.x-p.x,q.y-p.y)>q.r+p.r)continue;
+   for(let key of ['x','y','vx','vy'])q[key]=(p[key]*p.m+q[key]*q.m)/(p.m+q.m);
+   if(p.m>q.m)q.type=p.type;
+   q.r=Math.cbrt(q.r**3+p.r**3);q.m+=p.m;list.splice(i,1);break
+  }
+ }
+ accelerate(list);
+ for(let p of list){p.vx+=p.ax*t/2;p.vy+=p.ay*t/2}
+}
+function toast(s,duration=3200){
+ clearTimeout(timer);msg.textContent=s;msg.hidden=false;
+ if(duration)timer=setTimeout(()=>msg.hidden=true,duration)
+}
+const tasks=[
+ ['繞行一圈','從青色圓圈往上拖到箭頭，放開讓行星繞一圈。'],
+ ['穿越近日點','從距離 200 以外出發，掠過 110 以內，再回到 200 以外。'],
+ ['飛向深空','從距離 220 以內出發，飛到 300 以外，且速率達當地逃逸值。'],
+ ['自由創星','改變恆星質量，觀察原本的軌道如何變化。']
+];
+function mission(n){
+ level=(n+4)%4;$('#number').textContent=level===3?'SANDBOX':'MISSION 0'+(level+1)+' / 03';
+ $('#goal').textContent=tasks[level][0];$('#hint').textContent=tasks[level][1];bar.hidden=level===3;reset()
+}
+function tick(){
+ let p=bodies.find(b=>b.id===id);advance(bodies,dt);
+ if(!p||done)return;
+ let r=dist(p);
+ if(!bodies.includes(p)){toast(r>1700?'飛出模擬範圍，可以撤回重試':r<=R+p.r?'落入恆星，試著增加側向速度':'天體碰撞合併了！');return}
+ if(level===3)return;
+ if(r<110)p.near=true;
+ bar.value=level===0?Math.abs(p.angle)/tau:level===1?(p.start>=200?(p.near?.6+.4*Math.max(0,(r-110)/90):.2):0):
+ p.start<=220?Math.min(1,r/300,Math.hypot(p.vx,p.vy)/Math.sqrt(2*mu/r)):0;
+ if(bar.value>=1){done=true;toast('✦ 任務完成！ '+['成功繞行一圈','近星加速，遠星減速','已達逃逸條件'][level]+'　按 › 換關',6000)}
+}
+mission(0);
+
+function point(e){return {x:(e.clientX-cx)/scale,y:(e.clientY-cy)/scale}}
+function aim(e){
+ let a=point(e),p=drag.p,x=a.x-p.x,y=a.y-p.y,f=Math.min(1.5,600/Math.max(1,Math.hypot(x,y)));
+ p.vx=x*f;p.vy=y*f;
+ let v=Math.hypot(p.vx,p.vy),r=dist(p),vc=Math.sqrt(mu/r);
+ toast('距離 '+Math.round(r)+'　初速 '+Math.round(v)+'　圓軌道 '+Math.round(vc)+'　逃逸 '+Math.round(vc*Math.SQRT2),0);
+ drag.path=[[p.x,p.y]];
+ if(!$('#predict').checked)return;
+ let list=bodies.map(q=>({...q})),test={...p};list.push(test);
+ for(let i=0;i<1800;i++){
+  advance(list,dt);if(!list.includes(test))break;
+  if(i%4===0)drag.path.push([test.x,test.y]);
+  if(Math.abs(test.angle)>=tau)break
+ }
+}
+canvas.onpointerdown=e=>{
+ if(drag||e.button!==0)return;
+ if(panel.classList.contains('open')){panel.classList.remove('open');return}
+ let {x,y}=point(e),p=body(x,y,0,0,kind,id+1);
+ if(dist(p)<R+p.r||bodies.some(q=>Math.hypot(x-q.x,y-q.y)<p.r+q.r))return toast('請從空白處發射');
+ if(bodies.length>=20)return toast('已達 20 顆上限，可撤回或重置');
+ canvas.setPointerCapture(e.pointerId);drag={p,pointer:e.pointerId};aim(e)
+};
+canvas.onpointermove=e=>{if(drag?.pointer===e.pointerId)aim(e)};
+canvas.onpointerup=e=>{
+ if(drag?.pointer!==e.pointerId)return;
+ aim(e);let p=drag.p;drag=null;msg.hidden=true;
+ historyStack.push(structuredClone({bodies,id,mu,done,value:bar.value}));
+ if(historyStack.length>12)historyStack.shift();
+ p.start=dist(p);bodies.push(p);id=p.id;done=false;bar.value=0;
+ if(level===1&&p.start<200)toast('這次起點太近，請從距離 200 以外出發');
+ else if(level===2&&p.start>220)toast('起點太遠，請在距離 220 以內出發');
+ else if(paused)toast('已放置，按繼續開始飛行')
+};
+function cancel(){drag=null;msg.hidden=true}
+canvas.onpointercancel=cancel;
+$('#undo').onclick=()=>{
+ cancel();let last=historyStack.pop();if(!last)return toast('還沒有發射紀錄');
+ ({bodies,id,mu,done}=last);bar.value=last.value;$('#gravity').value=mu/500000;showMass()
+};
+function showMass(){$('#factor').textContent=(mu/5000000).toFixed(1)+' ×'}
+$('#gravity').oninput=e=>{mu=+e.target.value*500000;showMass()};
+$('#play').onclick=()=>{paused=!paused;$('#play').textContent=paused?'▶ 繼續':'Ⅱ 暫停'};
+$('#reset').onclick=reset;$('#prev').onclick=()=>mission(level-1);$('#next').onclick=()=>mission(level+1);
+$('#tools').onclick=()=>panel.classList.toggle('open');
+$('#help').onclick=()=>{cancel();dialog.showModal()};$('dialog button').onclick=()=>dialog.close();
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('此瀏覽器不支援全螢幕')}};
+window.onkeydown=e=>{
+ if(dialog.open)return;
+ if(e.key==='Escape')cancel();
+ if(e.code==='Space'&&!e.repeat){e.preventDefault();$('#play').click()}
+ if(e.target.tagName!=='INPUT'&&['ArrowRight','ArrowLeft'].includes(e.key))mission(level+(e.key==='ArrowRight'?1:-1))
+};
+function choose(selector,action){
+ let buttons=document.querySelectorAll(selector);
+ buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(a=>a.classList.toggle('on',a===b));action(i,b)})
+}
+choose('.types button',i=>{kind=i;$('#mass').textContent=masses[i]});
+choose('[data-rate]',(_,b)=>rate=+b.dataset.rate);
+function line(path,color,width=1){
+ ctx.beginPath();for(let a of path)ctx.lineTo(...a);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function arrow(p,x,y,color){
+ let a=Math.atan2(y,x);if(Math.hypot(x,y)<3)return;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);let d=Math.hypot(x,y);
+ line([[0,0],[d,0]],color,2.6/scale);line([[d-9,-6],[d,0],[d-9,6]],color,3/scale);ctx.restore()
+}
+function planet(p){
+ let {x,y,r,type}=p;
+ halo(ctx,x,y,r*2.3,colors[type]+'44');ctx.save();ctx.translate(x,y);
+ function ring(a){
+  ctx.save();ctx.rotate(-.41);for(let i=1.25;i<2.04;i+=.044){
+   ctx.strokeStyle=i>1.7&&i<1.82?'#bea7ff22':'#e3caff99';ctx.lineWidth=r*.036;
+   ctx.beginPath();ctx.ellipse(0,0,r*i,r*i*.24,0,a,a+pi);ctx.stroke()
+  }ctx.restore()
+ }
+ if(type===2)ring(pi);
+ ctx.save();ctx.rotate(Math.atan2(-y,-x));ctx.drawImage(globes[type],-r,-r,r*2,r*2);ctx.restore();
+ if(type===2)ring(0);ctx.restore()
+}
+let last=performance.now(),acc=0,steps=0;
+function frame(now){
+ let elapsed=Math.min(.08,(now-last)/1000);last=now;
+ if(!paused&&!drag&&!dialog.open)acc+=elapsed*rate;
+ while(acc>=dt){
+  tick();acc-=dt;if(++steps%4===0)for(let p of bodies){p.path.push([p.x,p.y]);if(p.path.length>460)p.path.shift()}
+ }
+ ctx.drawImage(bg,0,0,w,h);ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+ if(level===0&&!id&&!drag){
+  ctx.strokeStyle='#86ffed';ctx.lineWidth=1.5/scale;
+  ctx.beginPath();ctx.arc(120,0,17+2*Math.sin(now*.004),0,tau);ctx.stroke();
+  ctx.setLineDash([5,6]);line([[120,-22],[120,-136]],'#86ffed',2/scale);ctx.setLineDash([]);
+  line([[111,-124],[120,-136],[129,-124]],'#86ffed',2/scale)
+ }
+ if(level===1||level===2){
+  ctx.setLineDash([4,8]);ctx.strokeStyle='#ffe29a88';
+  for(let r of level===1?[110,200]:[220,300]){ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.stroke()}
+  ctx.setLineDash([])
+ }
+ for(let p of bodies)if($('#trail').checked){
+  let path=p.path;
+  for(let i=0;i<path.length;i+=12){
+   ctx.globalAlpha=.09+.78*i/path.length;line(path.slice(i,i+13),colors[p.type],1.6/scale)
+  }ctx.globalAlpha=1;line([...path.slice(-1),[p.x,p.y]],colors[p.type],1.6/scale)
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ halo(ctx,0,0,195,'#ff5c102e');halo(ctx,0,0,98,'#ff6514b0');halo(ctx,0,0,62,'#ffbf4a');
+ for(let i=0;i<360;i++){
+  let a=i*tau/360,r=R+3+6*Math.sin(a*27+now*.002)**4;
+  halo(ctx,R*Math.cos(a),R*Math.sin(a),r-R+4,'#ff8e232e')
+ }
+ ctx.restore();ctx.drawImage(globes[3],-R,-R,2*R,2*R);
+ if($('#vectors').checked)accelerate(bodies);
+ for(let p of bodies){
+  planet(p);
+  if($('#vectors').checked){
+   let f=Math.min(.5,115/Math.hypot(p.vx,p.vy)),g=Math.min(.65,98/Math.hypot(p.ax,p.ay));
+   arrow(p,p.vx*f,p.vy*f,'#70fff2');arrow(p,p.ax*g,p.ay*g,'#ffd078')
+  }
+  if(p.id===id){ctx.strokeStyle='#ffffffa0';ctx.beginPath();ctx.arc(p.x,p.y,p.r+6,0,tau);ctx.stroke()}
+ }
+ if(drag){
+  let p=drag.p;ctx.setLineDash([5/scale,6/scale]);line(drag.path,'#e9fbffcc',1.6/scale);ctx.setLineDash([]);
+  planet(p);arrow(p,p.vx/1.5,p.vy/1.5,'#72ffe2')
+ }
+ ctx.restore();
+ let active=bodies.find(p=>p.id===id);
+ $('footer').textContent=active?'距離 '+Math.round(dist(active))+'　速率 '+Math.round(Math.hypot(active.vx,active.vy)):id?'天體數 '+bodies.length:'✧　拖曳星空，放開發射';
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script></html>
