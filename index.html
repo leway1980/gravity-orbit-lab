@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星軌工坊 · 宇宙沙盒</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050918;color:#f3f7ff;font:15px system-ui,"Microsoft JhengHei",sans-serif;user-select:none;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
+header,aside,nav,section,footer,#toast{position:absolute}header,nav,.row,footer{display:flex;align-items:center;gap:10px}
+header{top:22px;left:3%;right:3%;pointer-events:none}header button{pointer-events:auto}
+h1{font-size:23px;letter-spacing:3px;margin:0}small,.mono{font:12px monospace;letter-spacing:2px;color:#82e8df}
+svg{width:43px;height:43px;color:#76f4dd}button,dialog,aside,nav,section{color:inherit;border:1px solid #adccff30;border-radius:19px;background:#0c162ada;backdrop-filter:blur(18px);box-shadow:0 12px 40px #0003}
+button{font:inherit;font-weight:600;cursor:pointer;padding:9px 13px;border-radius:12px;box-shadow:none;background:#192743a3;touch-action:manipulation}
+button:hover{border-color:#81e7e2}button:active{transform:scale(.96)}button.on,.primary{background:#80efda;color:#062333}
+aside{left:3%;top:48%;transform:translateY(-50%);padding:21px;width:218px}
+h2{font-size:18px;margin:6px 0}p{color:#bfcee5;line-height:1.65;margin:7px 0 14px;font-size:14px}
+.types{display:flex;gap:6px;margin:15px 0}.types button{flex:1;font-size:13px;padding:10px 0;background:#ffffff04}.types .on{color:#83f5e5;border-color:#66ebd4;background:#53ffe710}
+i{display:block;margin:3px auto 9px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#dcfff4,#31cace 38%,#123977 65%,#070f30);box-shadow:0 0 14px #63dfff36}
+.types button:first-child i{transform:scale(.52);filter:grayscale(.9)}.types button:last-child i{transform:scale(1.15);filter:hue-rotate(95deg)}
+label,.spread{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:11px 0;gap:5px}
+input{accent-color:#73e9db;margin:0}input[type=range]{width:100%}input[type=checkbox]{width:17px;height:17px}
+hr{border:0;border-top:1px solid #aecfff25;margin:17px 0}b{color:#89efdd}
+section{top:96px;right:3%;padding:16px 20px;width:275px}section p{margin:5px 0}section button{padding:3px 9px}
+progress{width:100%;height:6px;accent-color:#83efdd}
+nav{bottom:28px;left:50%;transform:translateX(-50%);padding:9px;white-space:nowrap;gap:5px}
+nav button{border-color:transparent;background:transparent}nav .on{background:#234052;color:#92f6e2}
+footer{left:3%;bottom:45px;color:#adbed9;font-size:13px}#toast{bottom:110px;left:50%;transform:translateX(-50%);background:#091429ed;padding:10px 18px;border-radius:22px;text-align:center;color:#c8fff6;width:max-content;max-width:92%}
+dialog{padding:25px;width:min(430px,94vw);background:#101b31;color:white}dialog::backdrop{background:#010412aa}
+#tools{display:none}
+@media(max-width:940px),(max-height:620px){
+header{top:12px;gap:6px}h1{font-size:18px}header button{padding:8px}svg{width:34px}
+#tools{display:block}aside{display:none;top:64px;transform:none;background:#0b172aff;z-index:2;max-height:calc(100dvh - 140px);overflow:auto}aside.open{display:block}
+section{top:66px;padding:8px 12px;width:min(94%,310px)}section h2{font-size:15px;display:inline}section p{font-size:13px;margin:2px 0}section small{font-size:10px}
+nav{bottom:12px;padding:6px;gap:1px}nav button{padding:9px 8px;font-size:14px}footer{bottom:75px}#toast{bottom:101px;font-size:13px}
+}
+@media(max-height:500px){section{top:56px;width:220px}footer{display:none}#toast{bottom:70px}}
+select,input[type=number],a{background:#172841;color:white;border:1px solid #89adcd55;border-radius:9px;padding:7px;font:inherit;min-width:0;pointer-events:auto;text-decoration:none}
+select{width:100%}header select{width:auto}aside{width:215px;padding:16px;top:50%;max-height:calc(100dvh - 176px);overflow:auto;scrollbar-width:thin}
+section{width:226px;padding:14px;top:90px}button,a{font-size:14px;padding:8px 10px}header a{background:transparent}section button{padding:6px 9px}
+aside p,section p{font-size:13px}hr{margin:12px 0}#readout{white-space:pre-line}
+#view{position:absolute;right:3%;bottom:30px}footer{max-width:22%;pointer-events:none}dialog{max-height:90dvh;overflow:auto}
+@media(max-width:940px),(max-height:620px){
+aside{top:62px;max-height:calc(100dvh - 140px)}section{top:67px;right:3%;width:205px;padding:9px}
+header a,header small,header svg,#full,footer{display:none}header select{width:126px;font-size:14px}header h1{font-size:15px;letter-spacing:0}
+#view{bottom:76px}#toast{bottom:125px}section p{font-size:12px}nav button{padding:8px 6px}
+}
+@media(max-height:500px){section{max-height:125px;overflow:auto}}
+</style>
+<canvas aria-label="星系沙盒"></canvas>
+<header><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><circle cx="24" cy="24" r="14"/><ellipse cx="24" cy="24" rx="25" ry="7" transform="rotate(-36 24 24)"/><circle cx="35" cy="11" r="4" fill="currentColor"/></svg>
+<div style="margin-right:auto"><h1>星軌工坊</h1><small>ORBIT LAB / 02</small></div>
+<select id="preset" aria-label="星系預設"><option>八大行星</option><option>九星・含冥王星</option><option>地球與月球</option><option>雙星</option><option>三星</option><option>恆星的一生</option><option>空白宇宙</option></select>
+<a href="missions.html">經典闖關</a><button id="tools">設定</button><button id="help">玩法</button><button id="full">⛶</button></header>
+<aside><small>CREATE</small><h2>加入天體</h2>
+<select id="kind"><option>小行星</option><option>小行星群 × 12</option><option selected>行星</option><option>行星群 × 5</option><option>巨行星</option><option>棕矮星</option><option>恆星</option><option>大質量恆星</option><option>極大質量恆星</option><option>黑洞</option></select>
+<label>質量 <input id="mass" style="width:94px" type="number" value="1" min="0.000001" max="33300000" step="any"></label>
+<select id="unit"><option>地球質量</option><option>太陽質量</option></select>
+<label>自動配圓軌道<input id="orbit" type="checkbox"></label>
+<p>拖曳放手發射，點一下放置。<br>右鍵拖動畫面，滾輪縮放。</p><hr>
+<small>OBSERVE</small>
+<label>顯示名稱<input id="names" type="checkbox" checked></label>
+<label>飛行軌跡<input id="trail" type="checkbox" checked></label>
+<label>速度與加速度<input id="vectors" type="checkbox"></label>
+<label>恆星加速演化<input id="aging" type="checkbox"></label>
+<label>前進速度 <b id="speed"></b></label><input id="drift" type="range" min="0" max="100" value="32">
+</aside>
+<section><small>FOCUS</small><select id="pick" aria-label="選取天體"></select>
+<p id="readout"></p><div class="row"><button id="focus">跟隨</button><button id="closeup">放大</button><button id="age">演化</button></div></section>
+<footer></footer>
+<nav><button id="play" class="primary">Ⅱ 暫停</button><button id="rate">1×</button><button id="mode">立體軌跡</button><button id="undo">撤回</button><button id="reset">重置</button></nav>
+<div id="view"><button id="minus">−</button> <button id="fit">全景</button> <button id="plus">＋</button></div>
+<div id="toast" hidden></div>
+<dialog><small>FIELD GUIDE</small><h2>太陽也在移動</h2>
+<p>先看俯視圖，再按「立體軌跡」。整個系統沿軌道平面的法線等速前進，斜看時，過去的位置會連成螺旋。這是示意方向，並非太陽系在銀河中的實際角度或比例。按「相對軌跡」看扣除所選天體運動後的路徑。</p>
+<p>點選天體或用右上選單跟隨、放大。右鍵、Shift 加拖曳或雙指平移，滾輪或雙指縮放。空白鍵暫停，Esc 取消。發射速度相對於選取天體，勾選自動配速後，會再加上圓軌道切向速度。虛線只預測單顆發射的短程運動。上限 160 顆。</p>
+<p>質量以地球或太陽為單位。預設距離、尺寸、時間和碰撞半徑為教學縮放，並非星曆。九星版含矮行星冥王星。平面牛頓引力，碰撞完全合併，黑洞只模擬引力與吸收。青箭頭為平面速度，金箭頭為加速度，各自縮放。</p>
+<h2>質量與生命史</h2><p>遊戲假設累積物富含氫，約 13、80 個木星質量分別切換為棕矮星、恆星。真實岩石堆積不保證點火。選「恆星的一生」或按「演化」逐步看。類太陽星拋出外層形成行星狀星雲，留下白矮星。大質量星可能核心坍縮，留下中子星或黑洞。</p>
+<p>以 8、25 倍太陽質量分流是遊戲簡化，實際結局也受成分、失質量和伴星影響。超新星元素是噴出物示意，不表示都在爆發時生成。殘骸質量與演化時鐘為示意，氣體不再參與重力。近看恆星可見日珥。</p>
+<button class="primary">探索宇宙</button> <a href="missions.html">經典闖關</a></dialog>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),pi=Math.PI,tau=2*pi,
+ panel=$('aside'),bar=$('progress'),msg=$('#toast'),dialog=$('dialog');
+let w,h,scale,cx,cy,bg,seed=23;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+function surface(x,y=x){let c=document.createElement('canvas');c.width=x;c.height=y;return c.getContext('2d')}
+function disc(c,x,y,r,color){
+ c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+}
+function halo(c,x,y,r,color){
+ let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');disc(c,x,y,r,g)
+}
+const field=Float32Array.from({length:65536},random);
+function noise(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+ u=u*u*(3-2*u);v=v*v*(3-2*v);
+ const at=(a,b)=>field[(a&255)+(b&255)*256];
+ return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1))
+}
+function clouds(x,y){
+ let f=0;for(let a=.54;a>.014;a*=.5){f+=a*noise(x,y);x=x*2.07+13;y*=2.07}return f
+}
+function globe(type){
+ let n=type===3?400:200,c=surface(n),img=c.createImageData(n,n),data=img.data;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  let x=2*i/n-1,y=2*j/n-1,z=Math.sqrt(1-x*x-y*y);if(!z)continue;
+  let u=Math.atan2(x,z),v=Math.asin(y),f=clouds(4*u,4*v),k=4*(i+j*n),rgb;
+  if(type===3){
+   let heat=clouds(12*u+f*5,12*v+f*6)*.8+f*.55+.32*(1-z)**3;
+   rgb=[255,Math.max(83,heat*318-38),Math.max(25,heat*374-178)]
+  }else{
+   let bands=clouds(u*1.2,14*v+f*2),b=bands*1.55-.17;
+   rgb=type===2?[210*b,151*b,255*b]:type===1?[58*b+Math.max(0,b-.72)*330,226*b,268*b]:[216*f,220*f,255*f];
+   let light=.09+1.04*Math.max(0,.89*x+.46*z)**.63;
+   rgb=rgb.map((a,l)=>a*light+[42,96,150][l]*(1-z)**2)
+  }
+  data.set([...rgb,255],k)
+ }
+ c.putImageData(img,0,0);return c.canvas
+}
+const globes=[0,1,2,3].map(globe);
+function resize(){
+ w=innerWidth;h=canvas.clientHeight;let d=Math.min(2,devicePixelRatio);
+ canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);
+ cx=w>940&&h>620?w*.5:w*.5;cy=h<500?h*.52:h*.54;
+ scale=Math.min(w/(w>940&&h>620?1050:680),h/830);
+ let c=surface(w,h);bg=c.canvas;seed=401;
+ c.fillStyle='#04091a';c.fillRect(0,0,w,h);
+ let mist=surface(Math.ceil(w/3),Math.ceil(h/3));
+ for(let y=0;y<h/3;y++)for(let x=0;x<w/3;x++){
+  let a=x*3/w,b=y*3/h,f=clouds(a*5,b*4),s=clouds(8*a+3*f,6*b+f);
+  let m=Math.exp(-8*Math.abs(b+a*.59-.76+(f-.5)*.7))*s*s;
+  mist.fillStyle='rgba('+(55+95*a)+',102,215,'+Math.min(.85,m*1.45+.058*f)+')';mist.fillRect(x,y,1,1)
+ }
+ c.drawImage(mist.canvas,0,0,w,h);
+ for(let i=0;i<w*h/330;i++){
+  let x=random()*w,y=random()*h,r=random()**6*1.35+.25;
+  c.globalAlpha=random()*.75+.18;
+  if(r>1.47){halo(c,x,y,8,'#7cbaff99');c.fillStyle='#bdedff88';c.fillRect(x-4,y,8,.6);c.fillRect(x,y-4,.6,8)}
+  disc(c,x,y,r,random()<.2?'#ffdfb6':'#d4ebff')
+ }
+}
+resize();window.onresize=resize;
+const S=333000,J=318,dt=1/180,limit=160;
+let bodies=[],uid=0,selected=0,G,clock,z,historyStack=[],bursts=[],paused=false,rate=1,mode=0,zoom=1,panX=0,panY=0,follow=true,drag=null,dirty=true,timer,frameCount=0;
+const selectedBody=()=>bodies.find(p=>p.id===selected),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function toast(s){clearTimeout(timer);msg.hidden=false;msg.textContent=s;timer=setTimeout(()=>msg.hidden=true,4300)}
+function classify(p){
+ if(p.remnant)return p.remnant;
+ if(p.giant)return p.m>=8*S?'紅超巨星':'紅巨星';
+ return p.m>=80*J?'恆星':p.m>=13*J?'棕矮星':p.m>=30?'巨行星':p.m>=.003?'行星':'小行星'
+}
+function update(p){
+ p.type=classify(p);
+ p.star=['恆星','紅巨星','紅超巨星'].includes(p.type);
+ p.r=p.remnant?({黑洞:11,白矮星:7,中子星:5}[p.type]*Math.max(.7,(p.m/S)**.11)):
+ p.star?(p.giant?1.85:1)*(18+4*Math.log10(p.m/S*12)):
+ Math.max(2.2,6.5*Math.pow(p.m,.12));
+ p.color=({黑洞:'#ffa86a',白矮星:'#d7eeff',中子星:'#79cfff',紅巨星:'#ff6048',紅超巨星:'#ff5735',恆星:p.m>=8*S?'#a8dfff':'#ffc15b',棕矮星:'#e8764d'})[p.type]||p.tint||'#86e8ff'
+}
+function make(name,m,x,y,vx=0,vy=0,tint,remnant){
+ let p={name,m,x,y,vx,vy,tint,remnant,id:++uid,path:[],age:0};update(p);return p
+}
+function add(...args){let p=make(...args);bodies.push(p);dirty=true;return p}
+function pair(a,b,d){
+ let total=a.m+b.m,v=Math.sqrt(G*total/d);
+ a.x=-d*b.m/total;b.x=d*a.m/total;a.vy=-v*b.m/total;b.vy=v*a.m/total
+}
+function reset(){
+ bodies=[];bursts=[];historyStack=[];uid=0;clock=z=0;drag=null;dirty=true;msg.hidden=true;
+ let n=$('#preset').selectedIndex;G=1750000/S;$('#aging').checked=n===5;
+ $('#drift').value=32;$('#drift').oninput();
+ if(n<=1){
+  let sun=add('太陽',S,0,0);
+  let names=['水星','金星','地球','火星','木星','土星','天王星','海王星','冥王星'];
+  let colors=['#c6b6b1','#ffcf80','#60cfff','#f88460','#f7c192','#ead090','#7cf3ec','#749fff','#c6a098'];
+  for(let i=0;i<8+n;i++){
+   let a=[-1.2,2.7,.2,1.7,3.8,-.55,2.3,1.1,-2.1][i],r=[48,73,100,129,166,208,248,285,320][i];
+   let m=[.055,.815,1,.107,318,95,14.5,17,.0022][i],v=Math.sqrt(G*(S+m)/r);
+   let p=add(names[i],m,r*Math.cos(a),r*Math.sin(a),-v*Math.sin(a),v*Math.cos(a),colors[i]);
+   sun.vx-=p.vx*m/S;sun.vy-=p.vy*m/S
+  }
+ }else if(n===2){
+  G=2300000;let e=add('地球',1,0,0,0,0,'#63bcff'),m=add('月球',.0123,175,0,0,0,'#e7e2de');pair(e,m,175);e.r=32;m.r=10
+ }else if(n===3||n===4){
+  let a=add('主星 A',S,0,0),b=add('伴星 B',.7*S,0,0);pair(a,b,n===3?236:104);
+  if(n===4){
+   let c=add('伴星 C',.4*S,292,0),v=Math.sqrt(G*2.1*S/292);
+   a.vy-=v*.4/2.1;b.vy-=v*.4/2.1;c.vy=v*1.7/2.1
+  }
+ }else if(n===5){
+  G*=.000015;add('類太陽星',S,-202,0);add('大質量星',12*S,0,0);add('極大質量星',32*S,202,0)
+ }
+ selected=bodies[n===5?1:0]?.id||0;follow=true;mode=0;viewMode();fit();refresh()
+ if(n===5)toast('演化對照 · 已放慢軌道運動，約 14 秒看完三種結局')
+}
+function snapshot(){
+ let copy=bodies.map(({path,...p})=>({...p,path:path.slice()}));
+ historyStack.push({copy,selected,clock,z,uid,G});if(historyStack.length>10)historyStack.shift()
+}
+function evolve(p){
+ if(!p.star)return;
+ p.age=0;
+ if(!p.giant){p.giant=true;update(p);toast(p.name+' 膨脹為'+p.type);return}
+ let sn=p.m>=8*S,black=p.m>=25*S;
+ bursts.push({x:p.x,y:p.y,vx:p.vx,vy:p.vy,t:0,sn});
+ p.remnant=black?'黑洞':sn?'中子星':'白矮星';
+ p.m=black?p.m*.35:sn?1.45*S:Math.min(1.2*S,p.m*.6);
+ update(p);toast(p.name+(sn?' 發生超新星爆發，留下':' 拋出外層形成行星狀星雲，留下')+p.type);dirty=true
+}
+function merge(a,b){
+ if(b.m>a.m)[a,b]=[b,a];
+ for(let k of ['x','y','vx','vy'])a[k]=(a[k]*a.m+b[k]*b.m)/(a.m+b.m);
+ a.m+=b.m;
+ if(b.remnant==='黑洞')a.remnant='黑洞';
+ if(selected===b.id)selected=a.id;
+ let old=a.type,r=a.r;update(a);a.r=Math.max(r,a.r);
+ bodies.splice(bodies.indexOf(b),1);dirty=true;
+ if(old!==a.type||a.id===selected)toast(a.name+' 吸收了 '+b.name+' · '+a.type)
+}
+function gravity(list){
+ for(let a of list)a.ax=a.ay=0;
+ for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+  let a=list[i],b=list[j],x=b.x-a.x,y=b.y-a.y,d=x*x+y*y+0.01,f=G/(d*Math.sqrt(d));
+  a.ax+=x*f*b.m;a.ay+=y*f*b.m;b.ax-=x*f*a.m;b.ay-=y*f*a.m
+ }
+}
+function step(list,t,live){
+ gravity(list);
+ for(let a of list){
+  a.vx+=a.ax*t/2;a.vy+=a.ay*t/2;a.x+=a.vx*t;a.y+=a.vy*t
+ }
+ for(let i=list.length-1;i>0;i--)for(let j=0;j<i;j++){
+  let a=list[i],b=list[j];
+  if((a.x-b.x)**2+(a.y-b.y)**2<=(a.r+b.r)**2){
+   if(!live)return false;
+   merge(a,b);break
+  }
+ }
+ gravity(list);for(let a of list){a.vx+=a.ax*t/2;a.vy+=a.ay*t/2}return true
+}
+function tick(){
+ clock+=dt;z+=dt*Number($('#drift').value);
+ // Shorten steps for fast near encounters.
+ let splits=1;
+ for(let a of bodies)splits=Math.max(splits,Math.min(24,Math.ceil(Math.hypot(a.vx,a.vy)*dt/a.r)));
+ for(let k=0;k<splits;k++)step(bodies,dt/splits,true);
+ if($('#aging').checked)for(let a of bodies)if(a.star){
+  a.age+=dt;if(a.age>(a.giant?4:13/(1+Math.log10(1+a.m/S))))evolve(a)
+ }
+ for(let e of bursts){e.t+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt}
+ bursts=bursts.filter(e=>e.t<5);
+ if(++frameCount%9===0)for(let a of bodies){
+  a.path.push({x:a.x,y:a.y,z,at:frameCount});if(a.path.length>(bodies.length>60?200:620))a.path.shift()
+ }
+}
+$('#drift').oninput=()=>$('#speed').textContent=$('#drift').value;
+$('#kind').onchange=()=>{
+ let i=$('#kind').selectedIndex;$('#unit').selectedIndex=+(i>=6);
+ $('#mass').value=[.0001,.0001,1,1,318,15000,1,12,32,6][i]
+};
+function refresh(){
+ let p=selectedBody();
+ if(dirty){
+  $('#pick').replaceChildren(...bodies.map(a=>new Option(a.name,a.id)));dirty=false
+ }
+ $('#pick').value=selected;$('#age').hidden=!p?.star;
+ $('#focus').classList.toggle('on',follow&&!!p);
+ $('#readout').textContent=p?p.type+' · '+(p.m>=.01*S?(p.m/S).toPrecision(3)+' 太陽':+p.m.toPrecision(4)+' 地球')+'質量'+(p.star&&$('#aging').checked?'\n演化中 · '+p.age.toFixed(1)+' 秒':''):'在空白處拖曳，創造第一顆星';
+ $('footer').textContent=bodies.length+' 顆天體　'+zoom.toFixed(2)+'×　示意比例'
+}
+
+let observerZ=0;
+function tilt(){return mode===1?.38:1}
+function center(){return follow&&selectedBody()||{x:0,y:0}}
+function project(p,oldZ=z){
+ let c=center(),k=scale*zoom;
+ return [cx+panX+((p.x-c.x)*tilt()+(mode===1?(oldZ-(follow?z:observerZ))*.925:0))*k,cy+panY+(p.y-c.y)*k]
+}
+function world(x,y){
+ let c=center(),k=scale*zoom;return {x:c.x+((x-cx-panX)/k-(mode===1&&!follow?(z-observerZ)*.925:0))/tilt(),y:c.y+(y-cy-panY)/k}
+}
+function zoomAt(x,y,f){
+ let next=clamp(zoom*f,.002,85),ratio=next/zoom;
+ panX+=(x-cx-panX)*(1-ratio);panY+=(y-cy-panY)*(1-ratio);zoom=next
+}
+function fit(){
+ observerZ=z;
+ let c=center(),span=Math.max(235,...bodies.map(p=>Math.hypot(p.x-c.x,p.y-c.y)+p.r));
+ zoom=clamp(300/span,.002,20);panX=mode===1?w*.12:0;panY=0
+}
+function viewMode(){$('#mode').textContent=['立體軌跡','相對軌跡','俯視全圖'][mode]}
+function focus(id){selected=id;follow=true;panX=panY=0;refresh()}
+$('#mode').onclick=()=>{mode=(mode+1)%3;viewMode();fit();toast(['俯視 · 沿前進方向看','斜視 · 整個系統共同前進','相對 · 扣除所選天體的運動'][mode])};
+$('#pick').onchange=e=>focus(+e.target.value);
+$('#focus').onclick=()=>{
+ if(!follow)return focus(selected);
+ let c=center();panX-=c.x*scale*zoom*tilt();panY-=c.y*scale*zoom;observerZ=z;follow=false;refresh()
+};
+$('#closeup').onclick=()=>{let p=selectedBody();if(p){focus(p.id);zoom=Math.min(85,Math.min(w,h)*.195/p.r/scale)}};
+$('#age').onclick=()=>{if(selectedBody()?.star){snapshot();evolve(selectedBody());refresh()}};
+$('#fit').onclick=()=>{follow=false;fit();refresh()};
+$('#minus').onclick=()=>zoomAt(cx,cy,.7);$('#plus').onclick=()=>zoomAt(cx,cy,1/.7);
+canvas.onwheel=e=>{e.preventDefault();if(!drag)zoomAt(e.clientX,e.clientY,Math.exp(-clamp(e.deltaY,-300,300)*.0016))};
+canvas.oncontextmenu=e=>e.preventDefault();
+function proposal(x,y,dx,dy){
+ let i=$('#kind').selectedIndex,m=clamp(Number($('#mass').value)*($('#unit').selectedIndex?S:1),.000001,100*S);
+ let count=i===1?12:i===3?5:1,ref=selectedBody(),out=[];
+ for(let j=0;j<count;j++){
+  let a=tau*j/count,r=count===1?0:i===1?21:38;
+  let X=x+r*Math.cos(a),Y=y+r*Math.sin(a),vx=ref?.vx||0,vy=ref?.vy||0;
+  if(ref&&$('#orbit').checked){
+   let u=X-ref.x,v=Y-ref.y,d=Math.max(1,Math.hypot(u,v)),f=Math.sqrt(G*(ref.m+m)/d)/d;
+   vx-=v*f;vy+=u*f
+  }
+  let p=make('',m,X,Y,vx+dx,vy+dy,['#e7c39c','#bdffed','#98a6ff','#8edaff'][j%4],i===9?'黑洞':null);
+  p.name='新星體 '+p.id;out.push(p)
+ }
+ uid-=count;return out
+}
+function aim(x,y){
+ let d=drag;d.end=[x,y];let k=scale*zoom;
+ let dx=(x-d.x)/k*1.35/tilt(),dy=(y-d.y)/k*1.35;
+ d.newbies=proposal(d.start.x,d.start.y,dx,dy);d.path=[];
+ if(d.newbies.length!==1||bodies.length>36)return;
+ let q={...d.newbies[0]},list=[...bodies.map(a=>({...a})),q];
+ for(let i=0;i<480;i++){
+  if(!step(list,dt,false))break;
+  if(i%5===0){
+   let ref=list.find(a=>a.id===selected),c=center();
+   d.path.push(project(follow&&ref?{x:q.x-ref.x+c.x,y:q.y-ref.y+c.y}:q))
+  }
+ }
+}
+let touches=new Map(),pinch=null;
+function fingers(){
+ let [a,b]=[...touches.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+canvas.onpointerdown=e=>{
+ if(panel.classList.contains('open')){panel.classList.remove('open');return}
+ let x=e.clientX,y=e.clientY;canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x,y});
+ if(touches.size>1){drag=null;pinch=fingers();return}
+ let pan=e.button!==0||e.shiftKey;
+ let hit=bodies.find(p=>{let [a,b]=project(p);return Math.hypot(a-x,b-y)<Math.max(9,p.r*scale*zoom)});
+ drag={x,y,pan:pan||!!hit,hit:!pan&&hit,start:world(x,y),px:panX,py:panY};
+ if(!drag.pan)aim(x,y)
+};
+canvas.onpointermove=e=>{
+ if(!touches.has(e.pointerId))return;
+ let x=e.clientX,y=e.clientY;touches.set(e.pointerId,{x,y});
+ if(pinch&&touches.size>=2){let n=fingers();panX+=n.x-pinch.x;panY+=n.y-pinch.y;zoomAt(n.x,n.y,n.d/pinch.d);pinch=n;return}
+ if(!drag)return;
+ if(drag.pan){panX=drag.px+x-drag.x;panY=drag.py+y-drag.y}
+ else aim(x,y)
+};
+canvas.onpointerup=e=>{
+ touches.delete(e.pointerId);
+ if(pinch){if(touches.size<2)pinch=null;return}
+ if(!drag)return;
+ if(drag.pan){
+  if(drag.hit&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)focus(drag.hit.id)
+ }else{
+  aim(e.clientX,e.clientY);let list=drag.newbies;
+  if(bodies.length+list.length<=limit){
+   snapshot();uid+=list.length;bodies.push(...list);dirty=true;
+   if(!selected)selected=list[0].id;
+   // Re-scale the time unit when adding a massive body in the lunar preset.
+   let maxMass=Math.max(...bodies.map(p=>p.m));
+   if(G*maxMass>2e7){
+    let f=Math.sqrt(2e7/(G*maxMass));G*=f*f;
+    for(let p of bodies){p.vx*=f;p.vy*=f}
+   }
+   refresh()
+  }else toast('超過 160 顆，請撤回或重置')
+ }
+ drag=null
+};
+function cancel(){drag=null;touches.clear();pinch=null}
+canvas.onpointercancel=cancel;
+$('#undo').onclick=()=>{
+ let s=historyStack.pop();if(!s)return toast('尚無可撤回的操作');
+ bodies=s.copy;({selected,clock,z,uid,G}=s);bursts=[];dirty=true;refresh()
+};
+$('#preset').onchange=$('#reset').onclick=reset;
+$('#play').onclick=()=>{paused=!paused;$('#play').textContent=paused?'▶ 繼續':'Ⅱ 暫停'};
+$('#rate').onclick=()=>{rate=rate===1?3:rate===3?.25:1;$('#rate').textContent=rate+'×'};
+$('#tools').onclick=()=>panel.classList.toggle('open');
+$('#help').onclick=()=>{cancel();dialog.showModal()};$('dialog button').onclick=()=>dialog.close();
+$('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('此瀏覽器不支援全螢幕')}};
+window.onkeydown=e=>{
+ if(e.key==='Escape')cancel();
+ if(e.code==='Space'&&!dialog.open&&!e.repeat&&!e.target.matches('input,select')){e.preventDefault();$('#play').click()}
+};
+reset();
+function line(path,color,width=1){
+ if(!path.length)return;ctx.beginPath();for(let [x,y] of path)ctx.lineTo(x,y);
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+}
+function arrow(x,y,u,v,color){
+ let a=Math.atan2(v,u),d=Math.min(110,Math.hypot(u,v));if(d<3)return;
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ line([[0,0],[d,0]],color,2);line([[d-8,-4],[d,0],[d-8,4]],color,2);ctx.restore()
+}
+function trail(p){
+ let path=p.path,ref=selectedBody(),points=[],stride=bodies.length>60?3:1;
+ for(let i=0;i<path.length;i+=stride){
+  let a=path[i];
+  if(mode===2&&ref){
+   let b=ref.path[ref.path.length-path.length+i];if(!b||a.at!==b.at)continue;
+   points.push(project({x:a.x-b.x+ref.x,y:a.y-b.y+ref.y}))
+  }else points.push(project(a,a.z))
+ }
+ points.push(project(p));
+ for(let i=0;i<points.length;i+=40){
+  ctx.globalAlpha=.14+.66*Math.min(1,(i+35)/points.length);line(points.slice(i,i+41),p.color,p.star?2:1.35)
+ }
+ ctx.globalAlpha=1
+}
+function prominences(r,time){
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<9;i++){
+  ctx.rotate(2.4);
+  let height=r*(.12+.16*(.5+.5*Math.sin(time*1.4+i*7))),b=r*(.05+.05*Math.cos(i)**2);
+  for(let j=0;j<7;j++){
+   let f=j/7,top=-r-height*(.6+.4*f);
+   ctx.beginPath();ctx.moveTo(-b*.8,-r*.97);ctx.bezierCurveTo(-b*(1+f),top,b*2.4,top-r*.08*Math.cos(i+time),b,-r*.97);
+   ctx.strokeStyle=j===0?'#ff491824':'#ff681e88';ctx.lineWidth=j===0?r*.045:r*.006;ctx.stroke()
+  }
+ }
+ ctx.restore()
+}
+const cache=new Map();
+function sprite(p){
+ let type=p.star?3:p.m<.1?0:p.m>30?2:1,key=type+p.color;
+ if(!cache.has(key)){
+  let n=globes[type].width,c=surface(n);c.drawImage(globes[type],0,0);
+  c.globalCompositeOperation='source-atop';c.globalAlpha=p.star&&p.color==='#ffc15b'?0:.56;
+  c.fillStyle=p.color;c.fillRect(0,0,n,n);cache.set(key,c.canvas)
+ }
+ return cache.get(key)
+}
+let labels=[];
+function render(p,time){
+ let [x,y]=project(p),r=Math.max(2,p.r*scale*zoom);
+ if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)return;
+ ctx.save();ctx.translate(x,y);
+ if(p.type==='黑洞'){
+  halo(ctx,0,0,r*2.6,'#ff732a99');ctx.rotate(-.3);
+  for(let i=0;i<14;i++){
+   ctx.beginPath();ctx.ellipse(0,0,r*(1.1+i*.09),r*(.25+i*.022),0,0,tau);
+   ctx.strokeStyle=i%3?'#fc8549aa':'#fff5cc';ctx.lineWidth=.045*r;ctx.stroke()
+  }
+  disc(ctx,0,0,r*1.06,'#ffeba7');disc(ctx,0,0,r,'#010109')
+ }else if(p.remnant){
+  halo(ctx,0,0,r*3,p.color);disc(ctx,0,0,r,'white');
+  if(p.type==='中子星'){ctx.rotate(time*2);line([[0,-r*3],[0,r*3]],'#9be5ff',2)}
+ }else if(r<3)disc(ctx,0,0,r,p.color);
+ else{
+  if(p.star){
+   halo(ctx,0,0,r*3.8,p.color+'55');halo(ctx,0,0,r*1.55,p.color);
+   if(r>=58)prominences(r,time)
+  }else if(r>5)halo(ctx,0,0,r*2,p.color+'4d');
+  ctx.save();
+  if(!p.star){
+   let sun=bodies.find(s=>s.star);
+   ctx.rotate(sun?Math.atan2(sun.y-p.y,(sun.x-p.x)*tilt()):-.75)
+  }else if(r>=58)ctx.rotate(time*.034);
+  ctx.drawImage(sprite(p),-r,-r,2*r,2*r);ctx.restore();
+  if(p.name==='土星'){
+   ctx.beginPath();ctx.ellipse(0,0,1.68*r,r*.42,-.4,0,tau);ctx.strokeStyle='#f3d1a7cc';ctx.lineWidth=r*.28;ctx.stroke()
+  }
+ }
+ ctx.restore();
+ if(p.id===selected){
+  ctx.beginPath();ctx.arc(x,y,r+6,0,tau);ctx.strokeStyle='#dcfbff88';ctx.stroke()
+ }
+ if($('#names').checked&&(bodies.length<35||p.star||p.id===selected)){
+  ctx.font='13px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#060c20';ctx.fillStyle='#eff6ff';
+  let name=$('#preset').selectedIndex===5?p.type:p.name;
+  let width=ctx.measureText(name).width/2+3;
+  for(let [a,b] of [[x,y+r+18],[x,y-r-10],[x+r+width+5,y+5],[x-r-width-5,y+5]]){
+   if(labels.some(l=>Math.abs(a-l.x)<width+l.w&&Math.abs(b-l.y)<18))continue;
+   if(bodies.length<35&&bodies.some(q=>{
+    if(q===p)return false;
+    let [u,v]=project(q);return Math.hypot(Math.max(0,Math.abs(a-u)-width),Math.max(0,Math.abs(b-5-v)-8))<q.r*scale*zoom+2
+   }))continue;
+   labels.push({x:a,y:b,w:width});ctx.strokeText(name,a,b);ctx.fillText(name,a,b);break
+  }
+  ctx.lineWidth=1
+ }
+ if($('#vectors').checked){
+  arrow(x,y,p.vx*.64*tilt(),p.vy*.64,'#6affe8');arrow(x,y,p.ax*.35*tilt(),p.ay*.35,'#ffd680')
+ }
+}
+function burst(e){
+ let [x,y]=project(e),r=(e.sn?82:46)*scale*zoom*Math.sqrt(e.t*2);
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=Math.min(1,(5-e.t)/2);
+ halo(ctx,0,0,r+1,e.sn?'#ffbe8766':'#70eee94d');
+ let elements=e.sn?['O','Si','Fe','Ca','C','Ne']:['H','He','C','N'];
+ for(let i=0;i<144;i++){
+  let a=i*2.4,u=r*(.55+.45*Math.sin(i*37)**2),X=u*Math.cos(a),Y=u*Math.sin(a);
+  let color=['#ffa764','#a1f7ff','#f6b3ff','#ffec95'][i%4];disc(ctx,X,Y,1.8,color);
+  if(i<elements.length&&r>44){ctx.fillStyle='white';ctx.font='bold 15px monospace';ctx.fillText(elements[i],X,Y-4)}
+ }
+ ctx.restore()
+}
+let last=performance.now(),acc=0,lastUI=0;
+function frame(now){
+ if(!paused&&!drag&&!pinch&&!dialog.open)acc+=Math.min(.06,(now-last)/1000)*rate;
+ last=now;
+ let start=performance.now();
+ while(acc>=dt){tick();acc-=dt;if(performance.now()-start>12){acc=0;break}}
+ ctx.drawImage(bg,0,0,w,h);
+ if($('#trail').checked)for(let p of bodies)trail(p);
+ if(mode===1){
+  let [x,y]=project(selectedBody()||{x:0,y:0});arrow(x,y,Number($('#drift').value),0,'#fff4af')
+ }
+ if($('#vectors').checked)gravity(bodies);
+ labels=[];
+ for(let p of bodies)render(p,clock);
+ for(let e of bursts)burst(e);
+ if(drag&&!drag.pan){
+  ctx.setLineDash([5,5]);line(drag.path,'#dcfaffcc',1.4);ctx.setLineDash([]);
+  for(let p of drag.newbies)render(p,clock);
+  line([[drag.x,drag.y],drag.end],'#88ffde',2.4)
+ }
+ if(now-lastUI>150||dirty){refresh();lastUI=now}
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
