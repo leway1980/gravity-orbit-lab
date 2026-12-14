@@ -67,12 +67,21 @@ body.selecting #toast{bottom:158px}body.selecting canvas{cursor:cell}
 <label>飛行軌跡<input id="trail" type="checkbox" checked></label>
 <label>速度與加速度<input id="vectors" type="checkbox"></label>
 <label>恆星加速演化<input id="aging" type="checkbox"></label>
-<label>前進速度 <b id="speed"></b></label><input id="drift" type="range" min="0" max="100" value="32">
+<label for="drift">星系平移速度 <b id="speed"></b></label><input id="drift" type="range" min="0" max="100" value="32">
+<p>整個星系一起移動，調整時切到立體軌跡。數值越大，新繞出的螺旋間距越寬。動畫快慢請用下方時間倍率。</p>
 </aside>
 <section><small>FOCUS</small><select id="pick" aria-label="選取天體"></select>
 <p id="readout"></p><div class="row"><button id="focus">跟隨</button><button id="closeup">放大</button><button id="age">演化</button></div></section>
 <footer></footer>
-<nav><button id="play" class="primary">Ⅱ 暫停</button><button id="rate">1×</button><button id="mode">立體軌跡</button><button id="box" title="框選星體（B）">框選</button><button id="undo">撤回</button><button id="reset">重置</button></nav>
+<nav><button id="play" class="primary">Ⅱ 暫停</button><select id="rate" aria-label="時間倍率" title="時間倍率"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="3">3×</option><option value="10">10×</option><option value="30">30×</option><option value="100">100×</option></select><button id="mode">立體軌跡</button><button id="box" title="框選星體（B）">框選</button><button id="undo">撤回</button><button id="reset">重置</button></nav>
+<div id="meter">時間倍率 · 1×</div>
+<style>
+#rate{width:auto;color:#8affdf;font-weight:700}
+#meter{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);font-size:13px;color:#d2f9ff;pointer-events:none;background:#060e22a8;border-radius:10px;padding:3px 9px;white-space:nowrap}
+body.selecting #meter{display:none}
+@media(max-width:940px),(max-height:620px){#rate{font-size:13px;padding:6px 2px}#meter{bottom:80px;left:4%;transform:none}}
+@media(max-width:365px){nav{gap:0}nav button{padding:8px 3px;font-size:12px}#rate{max-width:61px}}
+</style>
 <div id="selectBar" hidden><span id="count" aria-live="polite"></span><button id="delete">刪除</button><button id="exit">完成</button></div>
 <div id="view"><button id="minus">−</button> <button id="fit">全景</button> <button id="plus">＋</button></div>
 <div id="toast" hidden></div>
@@ -212,13 +221,13 @@ function reset(){
  selectionMode(false);
  bodies=[];bursts=[];historyStack=[];uid=0;clock=z=0;drag=null;dirty=true;msg.hidden=true;
  let n=$('#preset').selectedIndex;G=1750000/S;$('#aging').checked=n===5;
- $('#drift').value=32;$('#drift').oninput();
+ $('#drift').value=32;$('#speed').textContent='32';
  if(n<=1){
   let sun=add('太陽',S,0,0);
   let names=['水星','金星','地球','火星','木星','土星','天王星','海王星','冥王星'];
   let colors=['#c6b6b1','#ffcf80','#60cfff','#f88460','#f7c192','#ead090','#7cf3ec','#749fff','#c6a098'];
   for(let i=0;i<8+n;i++){
-   let a=[-1.2,2.7,.2,1.7,3.8,-.55,2.3,1.1,-2.1][i],r=[48,73,100,129,166,208,248,285,320][i];
+   let a=[-1.2,2.7,.2,1.7,3.8,-.55,2.3,1.1,-2.1][i],r=[40,60,81,105,155,238,325,402,475][i];
    let m=[.055,.815,1,.107,318,95,14.5,17,.0022][i],v=Math.sqrt(G*(S+m)/r);
    let p=add(names[i],m,r*Math.cos(a),r*Math.sin(a),-v*Math.sin(a),v*Math.cos(a),colors[i]);
    sun.vx-=p.vx*m/S;sun.vy-=p.vy*m/S
@@ -297,7 +306,12 @@ function tick(){
   a.path.push({x:a.x,y:a.y,z,at:frameCount});if(a.path.length>(bodies.length>60?200:620))a.path.shift()
  }
 }
-$('#drift').oninput=()=>$('#speed').textContent=$('#drift').value;
+$('#drift').oninput=()=>{
+ $('#speed').textContent=$('#drift').value;
+ if(mode!==1){mode=1;viewMode();fit()}
+ $('#trail').checked=true;
+ toast((paused||selecting?'目前暫停 · ':'')+'立體軌跡 · 星系每模擬秒平移 '+$('#drift').value+' 單位')
+};
 $('#kind').onchange=()=>{
  let i=$('#kind').selectedIndex;$('#unit').selectedIndex=+(i>=6);
  $('#mass').value=[.0001,.0001,1,1,318,15000,1,12,32,6][i]
@@ -433,7 +447,11 @@ $('#undo').onclick=()=>{
 };
 $('#preset').onchange=$('#reset').onclick=reset;
 $('#play').onclick=()=>{if(selecting){selectionMode(false);return}paused=!paused;$('#play').textContent=paused?'▶ 繼續':'Ⅱ 暫停'};
-$('#rate').onclick=()=>{rate=rate===1?3:rate===3?.25:1;$('#rate').textContent=rate+'×'};
+let measured=0,wall=0;
+$('#rate').onchange=()=>{
+ rate=Number($('#rate').value);acc=measured=wall=0;
+ $('#meter').textContent='時間倍率 · '+rate+'×';$('#rate').blur()
+};
 $('#tools').onclick=()=>panel.classList.toggle('open');
 $('#help').onclick=()=>{cancel();dialog.showModal()};$('dialog button').onclick=()=>dialog.close();
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('此瀏覽器不支援全螢幕')}};
@@ -561,10 +579,17 @@ function burst(e){
 }
 let last=performance.now(),acc=0,lastUI=0;
 function frame(now){
- if(!paused&&!drag&&!pinch&&!dialog.open&&!selecting)acc+=Math.min(.06,(now-last)/1000)*rate;
+ let running=!paused&&!drag&&!pinch&&!dialog.open&&!selecting;
+ if(running){wall+=(now-last)/1000;acc+=Math.min(.08,(now-last)/1000)*rate}
  last=now;
  let start=performance.now();
- while(acc>=dt){tick();acc-=dt;if(performance.now()-start>12){acc=0;break}}
+ while(acc>=dt){tick();measured+=dt;acc-=dt;if(performance.now()-start>18){acc=0;break}}
+ if(!running){$('#meter').textContent='暫停 · '+rate+'×';wall=measured=0}
+ else if($('#meter').textContent.startsWith('暫停'))$('#meter').textContent='時間倍率 · '+rate+'×';
+ else if(wall>=.5){
+  $('#meter').textContent='時間 '+rate+'×　實際 '+Number((measured/wall).toFixed(2))+'×';
+  wall=measured=0
+ }
  ctx.drawImage(bg,0,0,w,h);
  if($('#trail').checked)for(let p of bodies)trail(p);
  if(mode===1){
